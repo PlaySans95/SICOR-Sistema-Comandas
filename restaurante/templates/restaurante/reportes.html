@@ -1,0 +1,97 @@
+{% extends 'restaurante/base.html' %}
+{% block content %}
+<h2 class="page-title">Módulo de Reportes Históricos</h2>
+
+<div class="grid-2">
+    <!-- 1. Cortes de Turno (Caja) -->
+    <div class="card">
+        <h3 style="margin-bottom: 12px; color: #0f172a;">Cortes por Turno (Caja)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Cajero</th>
+                    <th>Tickets</th>
+                    <th>Total Turno</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for corte in cortes_turno %}
+            <tr>
+                <td>{{ corte.fecha_corte|date:"d/m/Y H:i" }}</td>
+                <td>{{ corte.cajero }}</td>
+                <td>{{ corte.cantidad_tickets }}</td>
+                <td><strong style="color: #16a34a;">${{ corte.total_turno }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 16px;">
+                    Aún no hay cortes de turno guardados desde Caja.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card">
+        <h3 style="margin-bottom: 12px; color: #0f172a;">Cierres por Día (Administración)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Admin</th>
+                    <th>Tickets</th>
+                    <th>Total Día</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for cierre in cierres_dia %}
+            <tr>
+                <td>{{ cierre.fecha_cierre|date:"d/m/Y H:i" }}</td>
+                <td>{{ cierre.administrador }}</td>
+                <td>{{ cierre.cantidad_tickets }}</td>
+                <td><strong style="color: #ea580c;">${{ cierre.total_dia }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 16px;">
+                    Aún no hay cierres diarios guardados desde Administración.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card">
+    <h3 style="margin-bottom: 12px; color: #0f172a;">Historial de Insumos Agregados al Inventario</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha y Hora</th>
+                <th>Registrado por</th>
+                <th>Producto / Insumo</th>
+                <th>Cantidad Agregada</th>
+                <th>Unidad</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for reg in registros_inventario %}
+        <tr>
+            <td>{{ reg.fecha_registro|date:"d/m/Y H:i" }}</td>
+            <td>{{ reg.administrador }}</td>
+            <td><strong>{{ reg.nombre_producto }}</strong></td>
+            <td>+{{ reg.cantidad_agregada }}</td>
+            <td>{{ reg.unidad_medida }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5" style="text-align: center; color: #64748b; padding: 16px;">
+                Aún no hay registros de entrada de inventario.
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

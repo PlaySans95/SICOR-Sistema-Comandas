@@ -1,0 +1,176 @@
+{% extends 'restaurante/base.html' %}
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <div>
+        <h2 class="page-title" style="margin-bottom: 4px;">Administración — Inventario, Menú y Mesas</h2>
+        <p style="font-size: 15px; color: #334155;">
+            Ingresos Acumulados del Día: <strong style="color: #16a34a; font-size: 18px;">${{ total_ventas }}</strong>
+        </p>
+    </div>
+
+    {% if total_ventas > 0 %}
+    <form method="POST" onsubmit="return confirm('¿Guardar el cierre del día en Reportes y reiniciar este contador a $0.00?');">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="cierre_dia">
+        <button type="submit" class="btn btn-danger" style="width: auto; padding: 10px 18px;">
+            Guardar Cierre del Día
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 style="margin: 0;">Gestión de Inventario</h3>
+            {% if inventario %}
+            <form method="POST" style="margin: 0;" onsubmit="return confirm('¿Guardar este inventario en Reportes y limpiar la lista actual?');">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="guardar_inventario">
+                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px; width: auto;">
+                    Guardar Inventario
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <form method="POST" style="display: grid; grid-template-columns: 2fr 1fr 1.1fr auto; gap: 8px; align-items: center; margin-bottom: 12px;">
+            {% csrf_token %}
+            <input type="hidden" name="nuevo_insumo" value="1">
+            <input type="text" name="nombre_producto" placeholder="Insumo" required style="margin-bottom: 0;">
+            <input type="number" name="cantidad_disponible" placeholder="Cant." min="1" max="20" required style="margin-bottom: 0;" oninput="if(this.value > 20) this.value = 20;">
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <input type="number" name="unidad_medida" placeholder="Peso" min="1" max="20" step="any" required style="margin-bottom: 0;" oninput="if(this.value > 20) this.value = 20;">
+                <span style="font-weight: bold; color: #475569; font-size: 13px;">kg</span>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: auto; padding: 10px 16px;">+</button>
+        </form>
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Disponible</th>
+                    <th>Unidad</th>
+                    <th style="text-align: right;">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in inventario %}
+            <tr>
+                <td>{{ item.nombre_producto }}</td>
+                <td><strong>{{ item.cantidad_disponible }}</strong></td>
+                <td>{{ item.unidad_medida }}</td>
+                <td style="text-align: right;">
+                    <form method="POST" style="margin: 0;" onsubmit="return confirm('¿Eliminar {{ item.nombre_producto }} de la lista?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="eliminar_insumo">
+                        <input type="hidden" name="insumo_id" value="{{ item.id }}">
+                        <button type="submit" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-weight: bold;">
+                            Eliminar
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="text-align: center; color: #64748b;">No hay insumos registrados.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 14px;">Catálogo de Platillos</h3>
+        <form method="POST" style="display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 8px; align-items: start; margin-bottom: 12px;">
+            {% csrf_token %}
+            <input type="hidden" name="nuevo_platillo" value="1">
+            <input type="text" name="nombre_platillo" placeholder="Platillo" required style="margin-bottom: 0;">
+            <select name="categoria" required style="margin-bottom: 0;">
+                <option value="Entradas">Entradas</option>
+                <option value="Platos Fuertes" selected>Platos Fuertes</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Postres">Postres</option>
+            </select>
+            <input type="number" step="0.01" min="1" name="precio" placeholder="Precio" required style="margin-bottom: 0;">
+            <button type="submit" class="btn btn-primary" style="width: auto; padding: 10px 16px;">+</button>
+        </form>
+        <table>
+            <thead>
+                <tr>
+                    <th>Platillo</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th style="text-align: right;">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in platillos %}
+            <tr>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.categoria }}</td>
+                <td><strong>${{ p.precio }}</strong></td>
+                <td style="text-align: right;">
+                    <form method="POST" style="margin: 0;" onsubmit="return confirm('¿Eliminar {{ p.nombre }} del catálogo?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="eliminar_platillo">
+                        <input type="hidden" name="platillo_id" value="{{ p.id }}">
+                        <button type="submit" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-weight: bold;">
+                            Eliminar
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="text-align: center; color: #64748b;">No hay platillos registrados.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 24px;">
+    <h3 style="margin-bottom: 14px;">Gestión de Mesas</h3>
+    <form method="POST" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: start; margin-bottom: 12px;">
+        {% csrf_token %}
+        <input type="hidden" name="nueva_mesa" value="1">
+        <input type="text" name="nombre" placeholder="Nombre (ej. Mesa, Terraza)" value="Mesa" required style="margin-bottom: 0;">
+        <input type="number" name="numero" placeholder="Número" min="1" required style="margin-bottom: 0;">
+        <input type="number" name="capacidad" placeholder="Capacidad (Máx 8)" min="1" max="8" value="4" required style="margin-bottom: 0;" oninput="if(this.value > 8) this.value = 8;">
+        <button type="submit" class="btn btn-primary" style="width: auto; padding: 10px 16px;">+</button>
+    </form>
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre y Número</th>
+                <th>Capacidad</th>
+                <th>Estado</th>
+                <th style="text-align: right;">Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for m in mesas %}
+        <tr>
+            <td><strong>{{ m.nombre }} #{{ m.numero }}</strong></td>
+            <td>{{ m.capacidad }} personas</td>
+            <td>{{ m.estado }}</td>
+            <td style="text-align: right;">
+                {% if m.estado == 'Libre' %}
+                <form method="POST" style="margin: 0;" onsubmit="return confirm('¿Eliminar {{ m.nombre }} #{{ m.numero }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="eliminar_mesa">
+                    <input type="hidden" name="mesa_id" value="{{ m.id }}">
+                    <button type="submit" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-weight: bold;">
+                        Eliminar
+                    </button>
+                </form>
+                {% else %}
+                <span style="color: #94a3b8; font-size: 12px;">En uso</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align: center; color: #64748b;">No hay mesas registradas.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

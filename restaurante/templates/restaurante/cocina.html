@@ -1,0 +1,69 @@
+{% extends 'restaurante/base.html' %}
+{% block content %}
+<style>
+    .card-cancelada {
+        border: 2px solid #dc2626 !important;
+        background-color: #fef2f2 !important;
+    }
+    .titulo-cancelado {
+        color: #dc2626 !important;
+    }
+</style>
+
+<h3 class="mb-3 fw-bold">Monitor de Cocina — Pedidos por Preparar</h3>
+<div class="row g-3">
+    {% for c in comandas %}
+    <div class="col-md-4">
+        <div class="card p-3 {% if c.estado == 'Cancelado' %}card-cancelada{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h5 style="margin: 0;" class="{% if c.estado == 'Cancelado' %}titulo-cancelado{% endif %}">
+                    Comanda #{{ c.id }} (Mesa #{{ c.mesa.numero }})
+                </h5>
+                <span class="badge {% if c.estado == 'Cancelado' %}bg-red{% elif c.estado == 'Pendiente' %}bg-yellow{% else %}bg-blue{% endif %}">
+                    {{ c.estado|upper }}
+                </span>
+            </div>
+            <small style="color: #64748b; display: block; margin-top: 4px;">Hora: {{ c.fecha_hora|time:"H:i" }}</small>
+            <hr style="margin: 10px 0; border: 0; border-top: 1px solid #cbd5e1;">
+            <ul style="margin-left: 18px; margin-bottom: 12px;">
+                {% for item in c.pedidos.all %}
+                    {% if not item.entregado %}
+                    <li style="margin-bottom: 6px; font-size: 16px;">
+                        {% if item.cancelado %}
+                        <span style="text-decoration: line-through; color: #dc2626; font-weight: bold;">
+                            {{ item.cantidad }}x {{ item.platillo.nombre }} — [CANCELADO]
+                        </span>
+                        {% else %}
+                        <strong>{{ item.cantidad }}x</strong> {{ item.platillo.nombre }}
+                        {% if item.notas %}<br><span style="color: #dc2626; font-size: 13px; font-weight: bold;">Nota: {{ item.notas }}</span>{% endif %}
+                        {% endif %}
+                    </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="comanda_id" value="{{ c.id }}">
+                {% if c.estado == 'Cancelado' %}
+                <button name="nuevo_estado" value="descartar_cancelada" class="btn btn-danger" style="width: 100%;">
+                    Enterado (Quitar de pantalla)
+                </button>
+                {% elif c.estado == 'Pendiente' %}
+                <button name="nuevo_estado" value="En preparacion" class="btn btn-warning" style="width: 100%;">
+                    Iniciar Preparación
+                </button>
+                {% elif c.estado == 'En preparacion' %}
+                <button name="nuevo_estado" value="Listo" class="btn btn-success" style="width: 100%;">
+                    Marcar Listo
+                </button>
+                {% else %}
+                <div style="text-align: center; color: #16a34a; font-weight: bold;">Esperando al mesero</div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12"><p style="color: #64748b;">No hay pedidos pendientes en cocina.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

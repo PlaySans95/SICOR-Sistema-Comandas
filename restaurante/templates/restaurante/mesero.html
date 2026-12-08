@@ -1,0 +1,201 @@
+{% extends 'restaurante/base.html' %}
+{% block content %}
+<h2 class="page-title">Panel del Mesero — Mapa de Mesas y Comandas</h2>
+<div class="grid-4">
+    {% for mesa in mesas %}
+    <div class="card mesa-card {% if mesa.estado == 'Ocupada' %}mesa-ocupada{% elif mesa.estado == 'Pendiente Pago' %}mesa-pago{% endif %}">
+        <h3>{{ mesa.nombre }} #{{ mesa.numero }}</h3>
+        <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Capacidad: {{ mesa.capacidad }} personas</p>
+        <span class="badge {% if mesa.estado == 'Libre' %}bg-green{% elif mesa.estado == 'Ocupada' %}bg-red{% else %}bg-yellow{% endif %}">
+            {{ mesa.estado }}
+        </span>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3 style="margin-bottom: 12px;">Agregar Platillo a Comanda</h3>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="crear_comanda">
+            <label>Seleccionar Mesa</label>
+            <select name="mesa_id" id="select_mesa" required onchange="actualizarReglasMesa()">
+                {% for mesa in mesas %}
+                <option value="{{ mesa.id }}" data-capacidad="{{ mesa.capacidad }}" data-activos="{{ mesa.comensales_activos }}" {% if mesa.id|stringformat:"s" == mesa_seleccionada %}selected{% endif %}>
+                    {{ mesa.nombre }} #{{ mesa.numero }} (Cap: {{ mesa.capacidad }} — {{ mesa.estado }})
+                </option>
+                {% endfor %}
+            </select>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label id="label_personas">Personas en la mesa</label>
+                    <input type="number" name="num_personas" id="input_num_personas" value="1" min="1" required oninput="actualizarOpcionesPersona()">
+                </div>
+                <div>
+                    <label>¿Para qué persona es?</label>
+                    <select name="persona_num" id="select_persona_num" required>
+                        <option value="1">Persona 1</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Platillo del Menú</label>
+            <select name="platillo_id" required>
+                {% for p in platillos %}
+                <option value="{{ p.id }}">{{ p.nombre }} — ${{ p.precio }}</option>
+                {% endfor %}
+            </select>
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px;">
+                <div>
+                    <label>Cantidad</label>
+                    <input type="number" name="cantidad" value="1" min="1" max="5" required oninput="if(this.value > 5) this.value = 5; if(this.value < 1 && this.value !== '') this.value = 1;">
+                </div>
+                <div>
+                    <label>Notas especiales</label>
+                    <input type="text" name="notas">
+                </div>
+            </div>
+            <button class="btn btn-primary">Enviar Pedido a Cocina</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 12px;">Comandas Activas</h3>
+        {% for c in comandas %}
+        <div class="comanda-box">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <strong>Comanda #{{ c.id }} — {{ c.mesa.nombre }} #{{ c.mesa.numero }}</strong>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                        Atendido por: <strong style="color: #ea580c;">{{ c.mesero }}</strong> • 
+                        Comensales: <strong>{{ c.num_personas }} persona{{ c.num_personas|pluralize }}</strong>
+                    </div>
+                </div>
+                <span class="badge bg-blue">{{ c.estado }}</span>
+            </div>
+            <ul style="margin: 10px 0 10px 10px; font-size: 14px; list-style: none;">
+                {% for item in c.pedidos.all %}
+                <li style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    {% if item.cancelado %}
+                    <span style="text-decoration: line-through; color: #94a3b8;">
+                        [Persona {{ item.persona_num }}] {{ item.cantidad }}x {{ item.platillo.nombre }} (Cancelado)
+                    </span>
+                    {% else %}
+                    <span {% if item.entregado %}style="opacity: 0.8;"{% endif %}>
+                        <span style="background: #ffedd5; color: #9a3412; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: bold;">Persona {{ item.persona_num }}</span>
+                        {{ item.cantidad }}x {{ item.platillo.nombre }} (<strong>${{ item.subtotal }}</strong>)
+                        {% if item.entregado %}
+                        <span style="background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 4px;">✓ Entregado</span>
+                        {% endif %}
+                        {% if item.notas %}<span style="color: #dc2626; font-size: 12px;">[{{ item.notas }}]</span>{% endif %}
+                    </span>
+                    {% if c.estado != 'Entregado' and not item.entregado %}
+                    <form method="POST" style="margin: 0;" onsubmit="return confirm('¿Cancelar este platillo?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cancelar_pedido">
+                        <input type="hidden" name="pedido_id" value="{{ item.id }}">
+                        <button type="submit" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; font-weight: bold;">
+                            Cancelar
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #cbd5e1; padding-top: 8px; gap: 8px;">
+                <span>Total parcial: <strong>${{ c.total }}</strong></span>
+                <div style="display: flex; gap: 6px;">
+                    {% if c.estado == 'Listo' %}
+                    <form method="POST" style="margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="entregar">
+                        <input type="hidden" name="comanda_id" value="{{ c.id }}">
+                        <button class="btn btn-success" style="padding: 6px 12px; font-size: 12px; width: auto;">Marcar Entregado</button>
+                    </form>
+                    {% endif %}
+                    {% if c.estado != 'Entregado' and c.tiene_nuevos %}
+                    <form method="POST" style="margin: 0;" onsubmit="return confirm('{% if c.tiene_entregados %}¿Cancelar solo los platillos nuevos de la comanda #{{ c.id }}?{% else %}¿Cancelar toda la comanda #{{ c.id }}?{% endif %}');">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cancelar_comanda">
+                        <input type="hidden" name="comanda_id" value="{{ c.id }}">
+                        <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px; width: auto;">
+                            {% if c.tiene_entregados %}Cancelar Nuevos{% else %}Cancelar Comanda{% endif %}
+                        </button>
+                    </form>
+                    {% elif c.estado == 'Entregado' %}
+                    <span style="color: #d97706; font-size: 12px; font-weight: bold;">En espera de pago en Caja</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p style="color: #64748b; font-size: 14px;">No hay comandas activas en este momento.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function actualizarReglasMesa() {
+        const selectMesa = document.getElementById('select_mesa');
+        const opcion = selectMesa.options[selectMesa.selectedIndex];
+        const capacidad = parseInt(opcion.getAttribute('data-capacidad')) || 1;
+        const activos = parseInt(opcion.getAttribute('data-activos')) || 0;
+
+        const inputPersonas = document.getElementById('input_num_personas');
+        const labelPersonas = document.getElementById('label_personas');
+
+        inputPersonas.max = capacidad;
+
+        if (activos > 0) {
+            inputPersonas.value = activos;
+            inputPersonas.readOnly = true;
+            inputPersonas.style.backgroundColor = '#e2e8f0';
+            inputPersonas.style.color = '#475569';
+            labelPersonas.textContent = 'Personas en la mesa (Fijo)';
+        } else {
+            inputPersonas.readOnly = false;
+            inputPersonas.style.backgroundColor = '#f8fafc';
+            inputPersonas.style.color = '#1e293b';
+            labelPersonas.textContent = 'Personas en la mesa (Máx: ' + capacidad + ')';
+            if (parseInt(inputPersonas.value) > capacidad) {
+                inputPersonas.value = capacidad;
+            }
+        }
+        actualizarOpcionesPersona();
+    }
+
+    function actualizarOpcionesPersona() {
+        const inputPersonas = document.getElementById('input_num_personas');
+        const maxCap = parseInt(inputPersonas.max) || 1;
+        let cantidad = parseInt(inputPersonas.value) || 1;
+
+        if (cantidad > maxCap) {
+            cantidad = maxCap;
+            inputPersonas.value = maxCap;
+        }
+        if (cantidad < 1) {
+            cantidad = 1;
+        }
+
+        const selectPersona = document.getElementById('select_persona_num');
+        const valorPrevio = selectPersona.value;
+        selectPersona.innerHTML = '';
+
+        for (let i = 1; i <= cantidad; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = 'Persona ' + i;
+            selectPersona.appendChild(opt);
+        }
+
+        if (parseInt(valorPrevio) <= cantidad) {
+            selectPersona.value = valorPrevio;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', actualizarReglasMesa);
+</script>
+{% endblock %}

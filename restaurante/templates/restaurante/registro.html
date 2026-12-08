@@ -1,0 +1,52 @@
+{% extends 'restaurante/base.html' %}
+{% load static %}
+{% block content %}
+<div style="max-width: 450px; margin: 30px auto;">
+    <div class="card" style="padding: 32px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="{% static 'img/logo_sicor.jpg' %}" alt="Logo SICOR" style="max-width: 110px; height: auto; margin-bottom: 10px;">
+            <h2 style="font-size: 22px; color: #0f172a;">Registro de Usuario</h2>
+            <p style="color: #64748b; font-size: 14px;">Crea una cuenta asignando tu rol en el restaurante</p>
+        </div>
+
+        {% if error %}
+        <div style="background-color: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; border: 1px solid #fecaca;">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div>
+                    <label>Nombre</label>
+                    <input type="text" name="first_name" required autofocus>
+                </div>
+                <div>
+                    <label>Apellido</label>
+                    <input type="text" name="last_name" required>
+                </div>
+            </div>
+
+            <label>Rol en el Sistema</label>
+            <select name="rol" required>
+                <option value="Mesero">Mesero</option>
+                <option value="Cocinero">Cocinero</option>
+                <option value="Cajero">Cajero</option>
+                <option value="Administrador">Administrador</option>
+            </select>
+
+            <label>Correo Electrónico</label>
+            <input type="email" name="email" required>
+
+            <label>Contraseña</label>
+            <input type="password" name="password1" required>
+
+            <label>Confirmar Contraseña</label>
+            <input type="password" name="password2" required>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Crear Usuario</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

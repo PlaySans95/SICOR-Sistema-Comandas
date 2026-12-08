@@ -1,0 +1,157 @@
+{% extends 'restaurante/base.html' %}
+{% block content %}
+<style>
+    .persona-borde {
+        border-bottom: 1px dashed #cbd5e1;
+    }
+</style>
+
+<h2 class="page-title">Módulo de Caja — Cobro y Emisión de Tickets</h2>
+<div class="grid-2">
+    <div class="card">
+        <h3 style="margin-bottom: 14px;">Comandas Pendientes de Cobro</h3>
+        {% for c in comandas %}
+        <div class="comanda-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div>
+                    <strong style="font-size: 16px;">Comanda #{{ c.id }} — {{ c.mesa.nombre }} #{{ c.mesa.numero }}</strong>
+                    <div style="font-size: 12px; color: #64748b;">
+                        Comensales en mesa: <strong style="color: #ea580c;">{{ c.num_personas }} persona{{ c.num_personas|pluralize }}</strong>
+                    </div>
+                </div>
+                <span class="badge bg-blue">{{ c.estado }}</span>
+            </div>
+
+            <!-- Desglose por persona -->
+            <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 13px;">
+                {% for p in c.cuentas_personas %}
+                <div style="padding: 6px 0;" class="{% if not forloop.last %}persona-borde{% endif %}">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>Persona {{ p.numero }}:</strong>
+                        {% if p.ya_pago %}
+                            <span style="color: #16a34a; font-weight: bold;">PAGADO</span>
+                        {% elif p.sin_pedidos %}
+                            <span style="color: #94a3b8;">Sin consumo</span>
+                        {% else %}
+                            <strong style="color: #0f172a;">${{ p.subtotal_pendiente }}</strong>
+                        {% endif %}
+                    </div>
+                    <ul style="margin: 4px 0 0 16px; color: #475569; font-size: 12px;">
+                        {% for item in p.items %}
+                        <li>{{ item.cantidad }}x {{ item.platillo.nombre }} (${{ item.subtotal }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+
+            <p style="margin-bottom: 10px; font-size: 15px;">
+                Total pendiente por cobrar: <strong style="color: #16a34a; font-size: 17px;">${{ c.total_pendiente }}</strong>
+            </p>
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="comanda_id" value="{{ c.id }}">
+                
+                <label>¿Cómo desean pagar?</label>
+                <select name="persona_cobrar" onchange="actualizarPropina(this)">
+                    <option value="todas" data-monto="{{ c.total_pendiente }}">Cuenta completa (${{ c.total_pendiente }})</option>
+                    {% if c.num_personas > 1 %}
+                        {% for p in c.cuentas_personas %}
+                            {% if not p.ya_pago and not p.sin_pedidos %}
+                            <option value="{{ p.numero }}" data-monto="{{ p.subtotal_pendiente }}">Separado — Solo Persona {{ p.numero }} (${{ p.subtotal_pendiente }})</option>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </select>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label>Método de pago</label>
+                        <select name="metodo_pago">
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                            <option value="PayPal">PayPal</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Propina 10% ($)</label>
+                        <input type="number" step="0.01" name="propina" class="input-propina" readonly style="background-color: #f1f5f9; font-weight: bold; color: #0f172a; cursor: not-allowed;">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success">Cobrar</button>
+            </form>
+        </div>
+        {% empty %}
+        <p style="color: #64748b; font-size: 14px;">No hay cuentas pendientes de cobro.</p>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div>
+                <h3 style="margin: 0;">Últimos Tickets Generados</h3>
+                <small style="color: #64748b;">Acumulado del turno actual: <strong style="color: #16a34a;">${{ total_turno }}</strong></small>
+            </div>
+            {% if tickets %}
+            <form method="POST" onsubmit="return confirm('¿Guardar el corte del turno y limpiar esta lista?');">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="corte_caja">
+                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 13px; width: auto;">
+                    Guardar Corte
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Mesa / Detalle</th>
+                    <th>Método</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for t in tickets %}
+            <tr>
+                <td>#{{ t.id }}</td>
+                <td>
+                    <strong>{{ t.comanda.mesa.nombre }} #{{ t.comanda.mesa.numero }}</strong><br>
+                    <small style="color: #64748b;">{{ t.detalle_persona }}</small>
+                </td>
+                <td>{{ t.metodo_pago }}</td>
+                <td><strong style="color: #16a34a;">${{ t.total_pagado }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 15px;">
+                    No hay tickets registrados en el turno actual.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function actualizarPropina(selectElement) {
+        const opcion = selectElement.options[selectElement.selectedIndex];
+        const monto = parseFloat(opcion.getAttribute('data-monto')) || 0;
+        const propina = (monto * 0.10).toFixed(2);
+        const form = selectElement.closest('form');
+        const inputPropina = form.querySelector('.input-propina');
+        if (inputPropina) {
+            inputPropina.value = propina;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('select[name="persona_cobrar"]').forEach(function(select) {
+            actualizarPropina(select);
+        });
+    });
+</script>
+{% endblock %}

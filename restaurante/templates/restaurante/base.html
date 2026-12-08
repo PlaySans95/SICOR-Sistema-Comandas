@@ -1,0 +1,135 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SICOR — Sistema de Comandas y Punto de Venta</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; }
+        
+        /* Barra superior Naranja SICOR */
+        .navbar { 
+            background: linear-gradient(90deg, #ea580c 0%, #c2410c 100%); 
+            color: white; 
+            padding: 10px 28px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            box-shadow: 0 2px 8px rgba(194, 65, 12, 0.25); 
+        }
+        .navbar-brand { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            text-decoration: none; 
+            color: white; 
+            font-size: 20px; 
+            font-weight: 700; 
+            letter-spacing: 0.5px; 
+        }
+        .navbar-logo {
+            height: 44px;
+            background-color: #ffffff;
+            padding: 4px 8px;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-links a { 
+            color: #fff7ed; 
+            text-decoration: none; 
+            padding: 8px 14px; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            font-weight: 600; 
+            transition: 0.2s; 
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+        .nav-links a:hover { background-color: rgba(255, 255, 255, 0.25); color: white; }
+        .user-badge { 
+            background-color: #ffffff; 
+            color: #9a3412; 
+            padding: 6px 14px; 
+            border-radius: 20px; 
+            font-size: 13px; 
+            font-weight: 700; 
+            margin-right: 6px; 
+        }
+        .btn-logout { background-color: #7f1d1d !important; color: white !important; }
+        .btn-logout:hover { background-color: #991b1b !important; }
+        
+        /* Contenedor Principal */
+        .container { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
+        .page-title { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #0f172a; border-left: 4px solid #ea580c; padding-left: 12px; }
+        
+        /* Cuadrículas y Tarjetas */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        
+        /* Tarjetas de Mesas */
+        .mesa-card { text-align: center; border-top: 5px solid #10b981; transition: transform 0.15s; margin-bottom: 0; }
+        .mesa-card:hover { transform: translateY(-2px); }
+        .mesa-ocupada { border-top-color: #ef4444; }
+        .mesa-pago { border-top-color: #f59e0b; }
+        
+        /* Etiquetas */
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-top: 6px; }
+        .bg-green { background-color: #dcfce7; color: #166534; }
+        .bg-red { background-color: #fee2e2; color: #991b1b; }
+        .bg-yellow { background-color: #fef3c7; color: #92400e; }
+        .bg-blue { background-color: #ffedd5; color: #9a3412; }
+        
+        /* Formularios y Botones */
+        label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 14px; font-size: 14px; background-color: #f8fafc; }
+        input:focus, select:focus { outline: none; border-color: #ea580c; background-color: white; }
+        .btn { display: inline-block; padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; width: 100%; transition: 0.2s; }
+        .btn-primary { background-color: #ea580c; color: white; }
+        .btn-primary:hover { background-color: #c2410c; }
+        .btn-success { background-color: #16a34a; color: white; }
+        .btn-warning { background-color: #d97706; color: white; }
+        .btn-danger { background-color: #dc2626; color: white; }
+        
+        /* Tablas limpias */
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #475569; font-weight: 700; }
+
+        /* Cajas de Comandas */
+        .comanda-box { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="{% url 'login' %}" class="navbar-brand">
+            <img src="{% static 'img/logo_sicor.jpg' %}" alt="Logo SICOR" class="navbar-logo">
+            <span>SICOR</span>
+        </a>
+        {% if user.is_authenticated %}
+        <div class="nav-links">
+            <span class="user-badge">{{ user.username }}</span>
+            {% if user.is_superuser or user.groups.all.0.name == 'Mesero' %}<a href="{% url 'mesero' %}">Mesero</a>{% endif %}
+            {% if user.is_superuser or user.groups.all.0.name == 'Cocinero' %}<a href="{% url 'cocina' %}">Cocina</a>{% endif %}
+            {% if user.is_superuser or user.groups.all.0.name == 'Cajero' %}<a href="{% url 'caja' %}">Caja</a>{% endif %}
+            {% if user.is_superuser or user.groups.all.0.name == 'Administrador' %}
+                <a href="{% url 'admin_reportes' %}">Admin</a>
+                <a href="{% url 'reportes' %}">Reportes</a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="btn-logout">Salir</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{% url 'login' %}">Iniciar Sesión</a>
+            <a href="{% url 'registro' %}" style="background-color: #ffffff; color: #c2410c;">Registrar</a>
+        </div>
+        {% endif %}
+    </nav>
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
