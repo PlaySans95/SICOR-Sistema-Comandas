@@ -348,9 +348,9 @@ def vista_admin_reportes(request):
                 )
             items_actuales.delete()
         elif 'nueva_mesa' in request.POST:
-            num_mesa = int(request.POST.get('numero'))
+            num_mesa = max(1, min(20, int(request.POST.get('numero', 1))))
             capacidad_val = max(1, min(8, int(request.POST.get('capacidad', 4))))
-            if not Mesa.objects.filter(numero=num_mesa).exists():
+            if Mesa.objects.count() < 20 and not Mesa.objects.filter(numero=num_mesa).exists():
                 Mesa.objects.create(
                     nombre=request.POST.get('nombre', '').strip() or 'Mesa',
                     numero=num_mesa,
@@ -361,10 +361,12 @@ def vista_admin_reportes(request):
             if mesa.estado == 'Libre':
                 mesa.delete()
         elif 'nuevo_platillo' in request.POST:
+            precio_raw = Decimal(request.POST.get('precio') or '1')
+            precio_val = max(Decimal('1.00'), min(Decimal('1000.00'), precio_raw))
             Platillo.objects.create(
                 nombre=request.POST.get('nombre_platillo', '').strip(),
                 categoria=request.POST.get('categoria'),
-                precio=Decimal(request.POST.get('precio'))
+                precio=precio_val
             )
         elif request.POST.get('accion') == 'eliminar_platillo':
             platillo = get_object_or_404(Platillo, id=request.POST.get('platillo_id'))
