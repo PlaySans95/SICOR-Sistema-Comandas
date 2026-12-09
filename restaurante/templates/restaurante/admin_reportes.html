@@ -83,7 +83,7 @@
         <form method="POST" style="display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 8px; align-items: start; margin-bottom: 12px;">
             {% csrf_token %}
             <input type="hidden" name="nuevo_platillo" value="1">
-            <input type="text" name="nombre_platillo" placeholder="Platillo" required style="margin-bottom: 0;">
+            <input type="text" name="nombre_platillo" placeholder="Platillo" maxlength="80" required style="margin-bottom: 0;">
             <select name="categoria" required style="margin-bottom: 0;">
                 <option value="Entradas">Entradas</option>
                 <option value="Platos Fuertes" selected>Platos Fuertes</option>
@@ -132,7 +132,7 @@
     <form method="POST" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; align-items: start; margin-bottom: 12px;">
         {% csrf_token %}
         <input type="hidden" name="nueva_mesa" value="1">
-        <input type="text" name="nombre" placeholder="Nombre (ej. Mesa, Terraza)" value="Mesa" required style="margin-bottom: 0;">
+        <input type="text" name="nombre" placeholder="Nombre (ej. Mesa, Terraza)" value="Mesa" maxlength="30" required style="margin-bottom: 0;">
         <input type="number" name="numero" placeholder="Número" min="1" max="20" required style="margin-bottom: 0;" oninput="if(parseInt(this.value) > 20) this.value = 20; if(parseInt(this.value) < 1 && this.value !== '') this.value = 1;">
         <input type="number" name="capacidad" placeholder="Capacidad (Máx 8)" min="1" max="8" value="4" required style="margin-bottom: 0;" oninput="if(this.value > 8) this.value = 8;">
         <button type="submit" class="btn btn-primary" style="width: auto; padding: 10px 16px;">+</button>

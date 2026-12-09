@@ -134,7 +134,7 @@ def vista_mesero(request):
 
             platillo = get_object_or_404(Platillo, id=request.POST.get('platillo_id'))
             cantidad = max(1, min(5, int(request.POST.get('cantidad', 1))))
-            notas = request.POST.get('notas', '')
+            notas = request.POST.get('notas', '').strip()[:80]
             Pedido.objects.create(
                 comanda=comanda,
                 platillo=platillo,
@@ -350,9 +350,10 @@ def vista_admin_reportes(request):
         elif 'nueva_mesa' in request.POST:
             num_mesa = max(1, min(20, int(request.POST.get('numero', 1))))
             capacidad_val = max(1, min(8, int(request.POST.get('capacidad', 4))))
+            nombre_mesa = (request.POST.get('nombre', '').strip() or 'Mesa')[:30]
             if Mesa.objects.count() < 20 and not Mesa.objects.filter(numero=num_mesa).exists():
                 Mesa.objects.create(
-                    nombre=request.POST.get('nombre', '').strip() or 'Mesa',
+                    nombre=nombre_mesa,
                     numero=num_mesa,
                     capacidad=capacidad_val
                 )
@@ -363,8 +364,9 @@ def vista_admin_reportes(request):
         elif 'nuevo_platillo' in request.POST:
             precio_raw = Decimal(request.POST.get('precio') or '1')
             precio_val = max(Decimal('1.00'), min(Decimal('1000.00'), precio_raw))
+            nombre_plat = request.POST.get('nombre_platillo', '').strip()[:80]
             Platillo.objects.create(
-                nombre=request.POST.get('nombre_platillo', '').strip(),
+                nombre=nombre_plat,
                 categoria=request.POST.get('categoria'),
                 precio=precio_val
             )
